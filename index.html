@@ -1,53 +1,56 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Straw Portal — фильтр из трубочек</title>
+<title>Straw Portal — a filter made of drinking straws</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <h1>🥤 Straw Portal</h1>
-  <p>Диск из тысяч трубочек как фильтр: наложи на камеру или фотографию. Двигай мышь / наклоняй телефон — картинка в «портале» смещается, как в настоящем.</p>
+  <p>A disc of thousands of drinking straws, as a filter for your camera or a photo. Move the mouse or tilt your phone — the picture inside the disc shifts, the straw mouths slide and squash, and the disc shows its thickness, just like the real thing.</p>
 </header>
 
 <main>
   <section class="stage">
     <canvas id="view" width="1280" height="800"></canvas>
-    <p id="status" class="status">Демо-фото загружено. Включи камеру или загрузи своё фото.</p>
+    <p id="status" class="status">Demo scene loaded. Turn on the camera or load your own photo.</p>
   </section>
 
   <aside class="panel">
     <div class="row">
-      <button id="cameraBtn">📷 Включить камеру</button>
-      <label class="fileBtn">🖼 Загрузить фото
+      <button id="cameraBtn">📷 Turn camera on</button>
+      <label class="fileBtn">🖼 Load a photo
         <input id="fileInput" type="file" accept="image/*" hidden>
       </label>
     </div>
     <div class="row">
-      <button id="demoBtn">Демо-фото</button>
-      <button id="saveBtn">⬇ Сохранить PNG</button>
+      <button id="demoBtn">Demo scene</button>
+      <button id="saveBtn">⬇ Save PNG</button>
     </div>
 
-    <label>Размер трубочек <span id="strawSizeVal"></span>
+    <label>Straw size <span id="strawSizeVal"></span>
       <input id="strawSize" type="range" min="8" max="42" value="18">
     </label>
-    <label>Размер портала <span id="portalSizeVal"></span>
+    <label>Disc size <span id="portalSizeVal"></span>
       <input id="portalSize" type="range" min="30" max="100" value="88">
     </label>
-    <label>Толщина стенок <span id="wallVal"></span>
+    <label>Wall thickness <span id="wallVal"></span>
       <input id="wall" type="range" min="0" max="60" value="24">
     </label>
-    <label>Затемнение фона <span id="dimVal"></span>
+    <label>Background dimming <span id="dimVal"></span>
       <input id="dim" type="range" min="0" max="90" value="55">
     </label>
+    <label>3D depth <span id="depthVal"></span>
+      <input id="depth" type="range" min="0" max="200" value="100">
+    </label>
 
-    <label class="check"><input id="fullFrame" type="checkbox"> Трубочки на весь кадр (без диска)</label>
-    <label class="check"><input id="tilt" type="checkbox" checked> Смещение от наклона / мыши</label>
-    <label class="check"><input id="mirror" type="checkbox" checked> Зеркалить камеру</label>
+    <label class="check"><input id="fullFrame" type="checkbox"> Straws across the whole frame (no disc)</label>
+    <label class="check"><input id="tilt" type="checkbox" checked> Tilt from mouse / gyroscope</label>
+    <label class="check"><input id="mirror" type="checkbox" checked> Mirror the camera</label>
 
-    <p class="hint">Можно перетащить фото прямо на холст. Камера работает только на https или localhost — на GitHub Pages всё заведётся.</p>
+    <p class="hint">Photos keep their original proportions — the canvas resizes to match, and the saved PNG does too. You can also drag a photo straight onto the canvas. The camera needs https or localhost, so it works on GitHub Pages.</p>
   </aside>
 </main>
 

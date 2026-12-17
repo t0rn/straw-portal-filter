@@ -5,14 +5,14 @@ const video = document.getElementById('video');
 const statusEl = document.getElementById('status');
 const portal = new StrawPortal(canvas);
 
-let source = null;          // текущий источник: картинка или видео
+let source = null;          // current source: image, canvas or video
 let stream = null;
 let tiltX = 0, tiltY = 0, targetTiltX = 0, targetTiltY = 0;
 
 const $ = (id) => document.getElementById(id);
 const controls = {
   strawSize: $('strawSize'), portalSize: $('portalSize'),
-  wall: $('wall'), dim: $('dim'),
+  wall: $('wall'), dim: $('dim'), depth: $('depth'),
   fullFrame: $('fullFrame'), tilt: $('tilt'), mirror: $('mirror'),
 };
 
@@ -22,6 +22,7 @@ function options() {
     portal: +controls.portalSize.value / 100,
     wall: +controls.wall.value / 100,
     dim: +controls.dim.value / 100,
+    depth: +controls.depth.value / 100,
     fullFrame: controls.fullFrame.checked,
     tiltX: controls.tilt.checked ? tiltX : 0,
     tiltY: controls.tilt.checked ? tiltY : 0,
@@ -34,13 +35,34 @@ function syncLabels() {
   $('portalSizeVal').textContent = controls.portalSize.value + '%';
   $('wallVal').textContent = controls.wall.value + '%';
   $('dimVal').textContent = controls.dim.value + '%';
+  $('depthVal').textContent = controls.depth.value + '%';
 }
 Object.values(controls).forEach((el) => el.addEventListener('input', syncLabels));
 syncLabels();
 
 function setStatus(text) { statusEl.textContent = text; }
 
-// Демо-сцена рисуется кодом: проекту не нужны бинарные картинки.
+/**
+ * Size the canvas to the source's own proportions, so photos and video
+ * are never cropped or stretched. Large sources are scaled down
+ * proportionally (aspect kept) to stay fast and keep downloads sane.
+ */
+function fitCanvasToSource(sw, sh) {
+  const MAX = 1600;
+  const scale = Math.min(1, MAX / Math.max(sw, sh));
+  canvas.width = Math.max(2, Math.round(sw * scale));
+  canvas.height = Math.max(2, Math.round(sh * scale));
+}
+
+function setSource(src, label) {
+  const sw = src.videoWidth || src.naturalWidth || src.width;
+  const sh = src.videoHeight || src.naturalHeight || src.height;
+  if (sw && sh) fitCanvasToSource(sw, sh);
+  source = src;
+  if (label) setStatus(label + ' (' + canvas.width + '×' + canvas.height + ')');
+}
+
+// The demo scene is drawn in code, so the project needs no image assets.
 function loadDemo(label) {
   const c = document.createElement('canvas');
   c.width = 1280; c.height = 800;
@@ -68,15 +90,13 @@ function loadDemo(label) {
     x += w + 6;
   }
   g.fillStyle = '#17121c'; g.fillRect(0, 740, 1280, 60);
-  source = c;
-  setStatus(label || 'Демо-сцена. Включи камеру или загрузи своё фото.');
+  setSource(c, label || 'Demo scene. Turn on the camera or load your own photo.');
 }
-
 
 function loadImage(src, label) {
   const img = new Image();
-  img.onload = () => { source = img; setStatus(label); };
-  img.onerror = () => setStatus('Не удалось загрузить изображение.');
+  img.onload = () => setSource(img, label);
+  img.onerror = () => setStatus('Could not load that image.');
   img.src = src;
 }
 
@@ -84,7 +104,7 @@ $('demoBtn').addEventListener('click', () => loadDemo());
 
 $('fileInput').addEventListener('change', (e) => {
   const file = e.target.files[0];
-  if (file) loadImage(URL.createObjectURL(file), 'Фото: ' + file.name);
+  if (file) loadImage(URL.createObjectURL(file), 'Photo: ' + file.name);
 });
 
 canvas.addEventListener('dragover', (e) => e.preventDefault());
@@ -92,32 +112,31 @@ canvas.addEventListener('drop', (e) => {
   e.preventDefault();
   const file = e.dataTransfer.files[0];
   if (file && file.type.startsWith('image/')) {
-    loadImage(URL.createObjectURL(file), 'Фото: ' + file.name);
+    loadImage(URL.createObjectURL(file), 'Photo: ' + file.name);
   }
 });
 
 $('cameraBtn').addEventListener('click', async () => {
-  if (stream) { // выключить
+  if (stream) { // turn off
     stream.getTracks().forEach((t) => t.stop());
     stream = null;
-    $('cameraBtn').textContent = '📷 Включить камеру';
-    loadDemo('Камера выключена, снова демо-сцена.');
+    $('cameraBtn').textContent = '📷 Turn camera on';
+    loadDemo('Camera off, back to the demo scene.');
     return;
   }
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 800 } },
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
       audio: false,
     });
     video.srcObject = stream;
     await video.play();
-    source = video;
-    $('cameraBtn').textContent = '⏹ Выключить камеру';
-    setStatus('Камера включена. Двигай мышь или наклоняй телефон.');
+    setSource(video, 'Camera on. Move the mouse or tilt your phone.');
+    $('cameraBtn').textContent = '⏹ Turn camera off';
     requestOrientation();
   } catch (err) {
-    setStatus('Камера недоступна: ' + err.message +
-      ' (нужен https или localhost и разрешение браузера).');
+    setStatus('Camera unavailable: ' + err.message +
+      ' (needs https or localhost, plus browser permission).');
   }
 });
 
@@ -128,7 +147,7 @@ $('saveBtn').addEventListener('click', () => {
   a.click();
 });
 
-// Наклон: мышь на десктопе, гироскоп на телефоне.
+// Tilt: mouse on desktop, gyroscope on phones.
 window.addEventListener('pointermove', (e) => {
   targetTiltX = (e.clientX / window.innerWidth) * 2 - 1;
   targetTiltY = (e.clientY / window.innerHeight) * 2 - 1;
@@ -147,7 +166,7 @@ window.addEventListener('deviceorientation', (e) => {
 });
 
 function frame() {
-  // Плавное следование за наклоном.
+  // Ease toward the target tilt so the disc feels like it has weight.
   tiltX += (targetTiltX - tiltX) * 0.08;
   tiltY += (targetTiltY - tiltY) * 0.08;
   if (source) portal.render(source, options());
